@@ -19,9 +19,13 @@
     $('askMsg').textContent = text;
     $('toTg').href = 'https://t.me/lika_nova?text=' + encodeURIComponent(text);
     $('toWa').href = 'https://wa.me/79680077707?text=' + encodeURIComponent(text);
+    $('askNote').textContent = 'Текст уже готов, перед отправкой его можно изменить.';
     $('ask').showModal();
     goal('open_ask');
   };
+  [['toTg', 'Telegram'], ['toWa', 'WhatsApp']].forEach(([id, name]) => $(id).addEventListener('click', () => {
+    $('askNote').textContent = `Осталось нажать «Отправить» в ${name}. Если он не открылся, выберите другой способ.`;
+  }));
   $('ask').addEventListener('click', e => { if (e.target === $('ask')) $('ask').close(); });
   document.querySelectorAll('[data-msg]').forEach(b => b.addEventListener('click', () => ask(b.dataset.msg)));
 
@@ -77,13 +81,26 @@
   paintRent();
   }
 
-  // нижняя кнопка на телефоне: появляется, когда первый экран ушёл вверх
-  // и прячется, когда видна такая же кнопка в конце страницы
-  const seen = { pick: false, end: false };
+  // нижняя кнопка на телефоне и планшете: видна всегда, когда на экране нет
+  // главной кнопки страницы или такой же кнопки в конце
+  const seen = { first: false, end: false };
   const watch = (el, key, test) => new IntersectionObserver(([e]) => {
     seen[key] = test(e);
-    $('bar').classList.toggle('on', seen.pick && !seen.end);
-  }).observe(el);
-  watch(document.querySelector('[data-start]'), 'pick', e => !e.isIntersecting && e.boundingClientRect.top < 0);
+    $('bar').classList.toggle('on', !seen.first && !seen.end);
+  }, { rootMargin: '0px 0px -76px 0px' }).observe(el);
+  watch(document.querySelector('#fitBtn, .phero .btn'), 'first', e => e.isIntersecting);
   watch(document.querySelector('.end .btn'), 'end', e => e.isIntersecting || e.boundingClientRect.top < 0);
+
+  // открытый раздел в меню телефона всегда виден
+  const nav = document.querySelector('.nav'), here = nav.querySelector('[aria-current]');
+  if (here) nav.scrollLeft = here.offsetLeft - nav.offsetLeft - 60;
+
+  // шапка прячется при прокрутке вниз и возвращается при прокрутке вверх
+  const top = document.querySelector('.top');
+  let last = scrollY;
+  addEventListener('scroll', () => {
+    if (Math.abs(scrollY - last) < 8) return;
+    top.classList.toggle('up', scrollY > last && scrollY > 200);
+    last = scrollY;
+  }, { passive: true });
 })();
